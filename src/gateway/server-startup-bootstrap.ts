@@ -340,6 +340,11 @@ async function prepareGatewayServerBootstrapSelected(input: {
     initializeGatewayResourceProfile(cfgAtStart.gateway?.resources),
     cfgAtStart.gateway?.resources,
   );
+  await startupTrace.measure("runtime.azure-capture-admission", async () => {
+    const { initializeAzureResponsesCaptureScope } =
+      await import("../agents/azure-responses-cache-capture-scope.js");
+    await initializeAzureResponsesCaptureScope(cfgAtStart);
+  });
   startupTrace.setConfig(cfgAtStart);
   if (!opts.updateCanary) {
     try {
