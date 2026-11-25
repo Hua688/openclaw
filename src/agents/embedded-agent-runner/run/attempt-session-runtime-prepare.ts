@@ -1,3 +1,4 @@
+import { resolveOpenAIThinkingApi } from "@openclaw/model-catalog-core/model-catalog-types";
 import { withOwnedSessionTranscriptWrites } from "../../../config/sessions/transcript-write-context.js";
 import type { ContextEngine } from "../../../context-engine/types.js";
 import { buildTrajectoryRunMetadata } from "../../../trajectory/metadata.js";
@@ -436,6 +437,7 @@ export async function prepareEmbeddedAttemptSessionRuntime(input: {
   const recordCurrentTurnImageFailure = (count: number) => {
     state.currentTurnImageFailureCount = Math.max(state.currentTurnImageFailureCount, count);
   };
+  const isAzureResponses = resolveOpenAIThinkingApi(attempt.model.api) === "azure-openai-responses";
   await attempt.userTurnTranscriptRecorder?.waitForRuntimePersistence();
   const boundary = await measureEmbeddedAgentPreparation(
     "attempt.history-boundary",
@@ -445,6 +447,7 @@ export async function prepareEmbeddedAttemptSessionRuntime(input: {
           abortSignal: runAbortSignal,
           activeSession,
           appendOnlyRuntimeContext: transcriptPolicy.appendOnlyRuntimeContext,
+          responsesOwnsTransientRuntimeContext: isAzureResponses,
           inHistorySystemUpdates: transcriptPolicy.inHistorySystemUpdates,
           attempt,
           ...preparedSessionManager.userMessageBoundary,
