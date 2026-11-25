@@ -17,6 +17,13 @@ const EXTENDED_RETENTION_MODELS = new Set([
   "gpt-4.1",
 ]);
 
+export function supportsOpenAIPromptCacheBreakpoints(model: Pick<Model, "id">): boolean {
+  const version = /^gpt-(\d+)(?:\.(\d+))?(?:-|$)/.exec(model.id.toLowerCase());
+  return Boolean(
+    version && (Number(version[1]) > 5 || (Number(version[1]) === 5 && Number(version[2]) >= 6)),
+  );
+}
+
 /** Selects documented lifetime fields shared by Responses and Chat Completions. */
 export function resolveOpenAIPromptCacheParams(
   model: Pick<Model, "id" | "provider" | "baseUrl">,
@@ -60,7 +67,7 @@ function resolveOpenAIPromptCacheLifetimeParams(
   }
   // GPT-5.6 and later replace legacy retention on both APIs.
   // https://developers.openai.com/api/docs/guides/prompt-caching#cache-lifetime
-  if (isOpenAIPromptCacheOptionsModel(model)) {
+  if (supportsOpenAIPromptCacheBreakpoints(model)) {
     return promptCacheTtl || cacheRetention === "long"
       ? { prompt_cache_options: { ttl: promptCacheTtl ?? "30m" } }
       : {};
@@ -72,14 +79,6 @@ function resolveOpenAIPromptCacheLifetimeParams(
   return !isNativeOpenAIEndpoint(model) || EXTENDED_RETENTION_MODELS.has(modelId)
     ? { prompt_cache_retention: "24h" }
     : {};
-}
-
-/** GPT-5.6 and later: `prompt_cache_options`, with a documented 30-minute default lifetime. */
-function isOpenAIPromptCacheOptionsModel(model: Pick<Model, "id">): boolean {
-  const version = /^gpt-(\d+)(?:\.(\d+))?(?:-|$)/.exec(model.id);
-  return Boolean(
-    version && (Number(version[1]) > 5 || (Number(version[1]) === 5 && Number(version[2]) >= 6)),
-  );
 }
 
 /**
@@ -104,7 +103,7 @@ export function resolveOpenAIPromptCacheLifetimeMs(
   return cacheRetention !== "none" &&
     compat.supportsPromptCacheKey &&
     isNativeOpenAIEndpoint(model) &&
-    isOpenAIPromptCacheOptionsModel(model)
+    supportsOpenAIPromptCacheBreakpoints(model)
     ? 30 * 60_000
     : undefined;
 }
